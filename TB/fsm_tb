@@ -1,0 +1,54 @@
+# code for TB 
+...
+timescale 1ns / 1ps
+
+module tb_seq_detector_1011;
+
+    reg clk;
+    reg rstn;
+    reg in;
+    wire out;
+
+    // Instantiate the Unit Under Test (UUT)
+    seq_detector_1011 uut (
+        .clk(clk),
+        .rstn(rstn),
+        .in(in),
+        .out(out)
+    );
+
+    // Clock generation (20ns period -> 50MHz)
+    always #10 clk = ~clk;
+
+    initial begin
+        // Initialize signals
+        clk  = 0;
+        rstn = 0;
+        in   = 0;
+
+        // Apply reset
+        #25;
+        rstn = 1;
+
+        // Drive test sequence: e.g., "0101101011" (includes overlapping patterns)
+        @(posedge clk); in = 0;
+        @(posedge clk); in = 1;
+        @(posedge clk); in = 0;
+        @(posedge clk); in = 1; // Sequence "1011" complete here -> out goes high
+        @(posedge clk); in = 1; // Overlapping start
+        @(posedge clk); in = 0;
+        @(posedge clk); in = 1;
+        @(posedge clk); in = 1; // Sequence "1011" complete here -> out goes high
+        @(posedge clk); in = 0;
+
+         #50;
+        $finish;
+    end
+
+    initial begin
+        $monitor("Time=%0t | rstn=%b | in=%b | state=%3b | out=%b",
+                 $time, rstn, in, uut.current_state, out);
+    end
+
+endmodule
+...
